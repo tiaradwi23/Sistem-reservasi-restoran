@@ -176,4 +176,23 @@ class CiptaNuansaTest extends TestCase
         $this->actingAs($this->admin())->get('/admin/reservations?status=dibatalkan')
             ->assertOk()->assertSee('Dimas Prasetyo')->assertDontSee('Bapak Hendra Wijaya');
     }
+
+    public function test_admin_bisa_ganti_password_dan_password_lama_ditolak(): void
+    {
+        $this->get('/admin/ganti-password')->assertRedirect(route('admin.login'));
+        $this->actingAs($this->admin())->get('/admin/ganti-password')
+            ->assertOk()->assertSee('Ganti Password Admin');
+        $this->actingAs($this->admin())->put('/admin/ganti-password', [
+            'current_password'=>'salah',
+            'password'=>'password-baru-aman',
+            'password_confirmation'=>'password-baru-aman',
+        ])->assertSessionHasErrors('current_password');
+        $this->actingAs($this->admin())->put('/admin/ganti-password', [
+            'current_password'=>'password',
+            'password'=>'password-baru-aman',
+            'password_confirmation'=>'password-baru-aman',
+        ])->assertRedirect(route('admin.password.edit'))->assertSessionHas('success');
+        $this->assertTrue(Hash::check('password-baru-aman', $this->admin()->password));
+        $this->assertFalse(Hash::check('password', $this->admin()->password));
+    }
 }

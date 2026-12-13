@@ -19,6 +19,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::post('/login', [AuthController::class,'login'])->name('login.store');
     Route::middleware(['auth','admin'])->group(function () {
         Route::post('/logout', [AuthController::class,'logout'])->name('logout');
+        Route::get('/ganti-password', [AuthController::class,'showChangePassword'])->name('password.edit');
+        Route::put('/ganti-password', [AuthController::class,'updatePassword'])->name('password.update');
         Route::get('/dashboard', [DashboardController::class,'index'])->name('dashboard');
         Route::resource('menus', AdminMenuController::class)->names('menus');
         Route::get('/reservations', [AdminReservationController::class,'index'])->name('reservations.index');
