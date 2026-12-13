@@ -6,7 +6,7 @@ use Endroid\QrCode\Encoding\Encoding;
 use Endroid\QrCode\ErrorCorrectionLevel;
 use Endroid\QrCode\QrCode;
 use Endroid\QrCode\RoundBlockSizeMode;
-use Endroid\QrCode\Writer\PngWriter;
+use Endroid\QrCode\Writer\SvgWriter;
 class QrCodeService
 {
     public function dataUriForReservation(Reservation $reservation): ?string
@@ -21,6 +21,6 @@ class QrCodeService
             foregroundColor: new Color(33,26,20),
             backgroundColor: new Color(255,255,255),
         );
-        return (new PngWriter())->write($qr)->getDataUri();
+        return (new SvgWriter())->write($qr)->getDataUri();
     }
 }

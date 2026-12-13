@@ -98,7 +98,7 @@ class CiptaNuansaTest extends TestCase
         $this->get('/status-reservasi?code=CN-2026-0411')
             ->assertOk()->assertSee('Bapak Hendra Wijaya')->assertSee('Lunas DP')
             ->assertSee('alt="QR Code check-in reservasi CN-2026-0411"', false)
-            ->assertSee('data:image/png;base64,', false);
+            ->assertSee('data:image/svg+xml;base64,', false);
         $this->get('/status-reservasi?code=TIDAK-ADA')->assertOk()->assertSee('tidak ditemukan');
     }
 
@@ -124,7 +124,7 @@ class CiptaNuansaTest extends TestCase
         $this->assertSame(Reservation::STATUS_DIKONFIRMASI, $reservation->status);
         $this->assertSame(Payment::STATUS_LUNAS, $reservation->payment->status);
         $this->get('/status-reservasi?code='.$reservation->code)
-            ->assertOk()->assertSee('data:image/png;base64,', false);
+            ->assertOk()->assertSee('data:image/svg+xml;base64,', false);
     }
 
     public function test_admin_tolak_dp_dan_transisi_status(): void
