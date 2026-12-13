@@ -12,7 +12,8 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $admin = User::updateOrCreate(
+        // Aman untuk deploy ulang: data yang sudah ada tidak ditimpa.
+        $admin = User::firstOrCreate(
             ['email'=>'admin@ciptanuansa.id'],
             ['name'=>'Raka Pratama','password'=>Hash::make('password'),'is_admin'=>true]
         );
@@ -22,7 +23,7 @@ class DatabaseSeeder extends Seeder
             ['name'=>'Minuman','slug'=>'minuman','description'=>'Minuman segar dan hangat'],
             ['name'=>'Paket Keluarga','slug'=>'paket-keluarga','description'=>'Paket untuk makan bersama keluarga'],
             ['name'=>'Dessert','slug'=>'dessert','description'=>'Hidangan penutup'],
-        ])->mapWithKeys(fn($c)=>[$c['slug']=>Category::updateOrCreate(['slug'=>$c['slug']],$c)]);
+        ])->mapWithKeys(fn($c)=>[$c['slug']=>Category::firstOrCreate(['slug'=>$c['slug']],$c)]);
 
         // [nama, kategori, harga, badge, featured, status, deskripsi, file gambar]
         $menus = [
@@ -38,7 +39,7 @@ class DatabaseSeeder extends Seeder
             ['Pisang Goreng Keju & Klepon','dessert',32000,'menu_favorit',true,'habis','Pisang kepok renyah tabur keju cokelat dipadu klepon gula merah.','pisang-goreng-klepon.jpg'],
         ];
         foreach ($menus as $i=>[$name,$cat,$price,$badge,$featured,$status,$desc,$img]) {
-            Menu::updateOrCreate(['slug'=>Str::slug($name)],[
+            Menu::firstOrCreate(['slug'=>Str::slug($name)],[
                 'category_id'=>$categories[$cat]->id,'name'=>$name,'description'=>$desc,'price'=>$price,
                 'image'=>'images/menus/'.$img,'status'=>$status,'badge'=>$badge,'is_featured'=>$featured,'sort_order'=>$i+1,
             ]);
@@ -54,12 +55,12 @@ class DatabaseSeeder extends Seeder
             ['CN-2026-0409','Dimas Prasetyo','0878-3310-6512','dimas.prasetyo@example.com',-1,'13:00','indoor',5,6,Reservation::STATUS_DIBATALKAN,Payment::STATUS_DITOLAK,150000],
         ];
         foreach ($reservations as [$code,$name,$phone,$email,$offset,$time,$area,$guests,$capacity,$status,$payStatus,$amount]) {
-            $reservation = Reservation::updateOrCreate(['code'=>$code],[
+            $reservation = Reservation::firstOrCreate(['code'=>$code],[
                 'customer_name'=>$name,'email'=>$email,'phone'=>$phone,
                 'reservation_date'=>today()->addDays($offset)->toDateString(),'reservation_time'=>$time,
                 'guest_count'=>$guests,'area'=>$area,'table_capacity'=>$capacity,'notes'=>null,'status'=>$status,
             ]);
-            Payment::updateOrCreate(['reservation_id'=>$reservation->id],[
+            Payment::firstOrCreate(['reservation_id'=>$reservation->id],[
                 'sender_name'=>$name,'amount'=>$amount,'proof_image'=>'images/payments/bukti-dp-contoh.svg',
                 'status'=>$payStatus,
                 'verified_by'=>$payStatus===Payment::STATUS_MENUNGGU ? null : $admin->id,
