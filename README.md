@@ -9,17 +9,23 @@ Dibangun dengan **Laravel 13**, **PHP 8.3**, **MySQL**, **Bootstrap 5** (lokal d
 ### Pengunjung (tanpa login)
 - **Beranda** — profil singkat restoran, menu favorit, keunggulan, galeri, informasi kontak, dan peta ilustrasi lokal.
 - **Menu** — daftar menu dengan filter kategori (Semua, Makanan, Minuman, Paket Keluarga, Dessert) dan pencarian, rekomendasi menu, serta CTA reservasi.
-- **Reservasi** — form nama lengkap, email, nomor handphone, tanggal, jam, jumlah pengunjung, area (Indoor, Outdoor, Lesehan), kapasitas meja (2, 4, 6, 8, 10, 14 orang), catatan, informasi pembayaran DP (QRIS + Bank Mandiri + Bank BCA dengan tombol Salin), upload bukti pembayaran DP (JPG/PNG, maks. 2MB), nama pengirim, dan nominal transfer.
 - **Status Reservasi** — cek status memakai kode reservasi tanpa login; QR Code check-in tampil setelah reservasi dikonfirmasi.
 
+### Pelanggan (role `customer`)
+- **Registrasi Pelanggan** (`/register`) — nama lengkap, email, nomor telepon, password, dan konfirmasi password. Akun baru otomatis berperan sebagai `customer`.
+- **Login Pelanggan** (`/login`) — email dan password, dengan tautan ke registrasi. Setelah login/registrasi dari tombol Reservasi, pelanggan diarahkan kembali ke form reservasi.
+- **Reservasi** — form nama lengkap, email, nomor handphone, tanggal, jam, jumlah pengunjung, area (Indoor, Outdoor, Lesehan), kapasitas meja (2, 4, 6, 8, 10, 14 orang), catatan, informasi pembayaran DP (QRIS + Bank Mandiri + Bank BCA dengan tombol Salin), upload bukti pembayaran DP (JPG/PNG, maks. 2MB), nama pengirim, dan nominal transfer.
+
 ### Admin
-- **Login Admin** — email dan password, dengan opsi Ingat Saya.
+- **Login Admin** (`/admin/login`) — email dan password, dengan opsi Ingat Saya. Admin memakai akun yang sudah tersedia dan tidak melakukan registrasi.
 - **Dashboard** — total reservasi, reservasi hari ini (+ total tamu), menunggu verifikasi DP, total menu, grafik reservasi bulanan dari database, notifikasi, dan reservasi terbaru.
 - **Kelola Menu** — CRUD menu (tambah, detail, edit, hapus), upload gambar, kategori, harga Rupiah, deskripsi, status Tersedia/Habis, label Best Seller/Menu Favorit, dan penanda menu favorit beranda.
 - **Kelola Reservasi** — daftar reservasi dengan pencarian, filter tanggal dan status; detail reservasi dan bukti DP; setujui DP (status menjadi Dikonfirmasi); tolak DP (status menjadi Dibatalkan); ubah status menjadi Selesai/Dibatalkan; QR Code tampil setelah konfirmasi.
 
 ## Aturan Sistem
 
+- **Akses reservasi:** pengunjung dapat membuka halaman publik tanpa login, tetapi membuka/mengirim form reservasi wajib login sebagai pelanggan. Middleware `customer` membatasi reservasi untuk role `customer`; middleware `admin` membatasi dashboard dan CRUD untuk role `admin` (penanda lama `is_admin` tetap diakui).
+- **Keterkaitan reservasi:** reservasi baru menyimpan `user_id` pelanggan yang sedang login. Reservasi lama tetap tersimpan dengan `user_id` kosong karena kolomnya nullable.
 - **Kode reservasi** dibuat otomatis dengan format `CN-TAHUN-NOMOR`, contoh `CN-2026-0414`.
 - **Anti bentrok:** reservasi aktif (status *Menunggu Verifikasi* atau *Dikonfirmasi*) pada **area + tanggal + jam yang sama** akan ditolak dengan pesan agar memilih jam atau area lain. Pengecekan ulang dilakukan di dalam transaksi database.
 - **Status reservasi:** Menunggu Verifikasi → Dikonfirmasi (setelah admin menyetujui DP) → Selesai, atau Dibatalkan. Reservasi yang masih menunggu hanya bisa dibatalkan admin (atau ditolak pembayarannya); reservasi Selesai/Dibatalkan tidak bisa diubah lagi.
@@ -98,14 +104,15 @@ Seeder aman dijalankan berulang (`migrate:fresh --seed` maupun `db:seed` ulang t
 app/
   Http/
     Controllers/            # Home, Menu, Reservation (publik)
+    Controllers/Auth/       # Login, registrasi, dan logout pelanggan
     Controllers/Admin/      # Auth, Dashboard, Menu, Reservation (admin)
     Requests/               # StoreReservationRequest, Admin/MenuRequest (validasi)
-    Middleware/             # AdminMiddleware
+    Middleware/             # AdminMiddleware, CustomerMiddleware
   Models/                   # User, Category, Menu, Reservation, Payment
   Services/QrCodeService.php
 config/reservation.php      # DP, area, kapasitas meja, jam operasional
 database/
-  migrations/               # users (+is_admin), categories, menus, reservations, payments
+  migrations/               # users (+is_admin, role, phone), categories, menus, reservations (+user_id), payments
   factories/                # Category, Menu, Reservation, Payment
   seeders/DatabaseSeeder.php
 public/
@@ -116,13 +123,13 @@ public/
 resources/views/
   layouts/app.blade.php     # layout publik (navbar + footer)
   layouts/admin.blade.php   # layout admin (sidebar + topbar)
-  home.blade.php, menus/, reservations/
+  home.blade.php, menus/, reservations/, auth/ (login & registrasi pelanggan)
   admin/auth/, admin/dashboard.blade.php, admin/menus/, admin/reservations/
-routes/web.php              # route bernama: home, menus.index, reservations.*, admin.*
+routes/web.php              # route bernama: home, menus.index, login, register, logout, reservations.*, admin.*
 tests/Feature/CiptaNuansaTest.php
 ```
 
-Relasi database: `categories` 1—n `menus`; `reservations` 1—1 `payments`; `payments.verified_by` → `users`. Kode reservasi unik (unique index), dan ada index gabungan area+tanggal+jam+status untuk pengecekan bentrok.
+Relasi database: `users` 1—n `reservations` (reservasi lama boleh tanpa user); `categories` 1—n `menus`; `reservations` 1—1 `payments`; `payments.verified_by` → `users`. Kode reservasi unik (unique index), dan ada index gabungan area+tanggal+jam+status untuk pengecekan bentrok.
 
 ## Menyesuaikan Tampilan dengan Figma
 
@@ -139,4 +146,4 @@ Test Feature memakai SQLite in-memory (sudah diatur di `phpunit.xml`), jadi tida
 php artisan test
 ```
 
-Cakupan: beranda/menu tampil dengan data seed, reservasi berhasil dan kode terbentuk, konflik area/tanggal/jam ditolak, validasi DP dan kapasitas, lookup status dan QR sebelum/sesudah konfirmasi, login admin, dashboard, verifikasi/tolak DP, transisi status, CRUD menu, dan tamu tidak bisa mengakses halaman admin.
+Cakupan: halaman publik tanpa login, reservasi wajib login pelanggan, registrasi role `customer`, batas akses pelanggan/admin, beranda/menu tampil dengan data seed, reservasi berhasil terhubung ke akun pelanggan dan kode terbentuk, konflik area/tanggal/jam ditolak, validasi DP dan kapasitas, lookup status dan QR sebelum/sesudah konfirmasi, login admin, dashboard, verifikasi/tolak DP, transisi status, CRUD menu, dan tamu tidak bisa mengakses halaman admin.

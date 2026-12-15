@@ -27,6 +27,18 @@ class CiptaNuansaTest extends TestCase
         return User::where('email','admin@ciptanuansa.id')->firstOrFail();
     }
 
+    private function customer(array $override = []): User
+    {
+        return User::factory()->create(array_merge([
+            'name' => 'Sinta Dewi',
+            'email' => 'sinta@example.com',
+            'phone' => '0812-3456-7890',
+            'password' => Hash::make('password-pelanggan'),
+            'role' => User::ROLE_CUSTOMER,
+            'is_admin' => false,
+        ], $override));
+    }
+
     private function reservationPayload(array $override = []): array
     {
         return array_merge([
@@ -57,11 +69,13 @@ class CiptaNuansaTest extends TestCase
     public function test_reservasi_berhasil_dan_kode_terbentuk(): void
     {
         Storage::fake('public');
-        $response = $this->post('/reservasi', $this->reservationPayload());
+        $customer = $this->customer();
+        $response = $this->actingAs($customer)->post('/reservasi', $this->reservationPayload());
         $reservation = Reservation::where('email','sinta@example.com')->firstOrFail();
         $response->assertRedirect(route('reservations.status',['code'=>$reservation->code]));
         $this->assertMatchesRegularExpression('/^CN-\d{4}-\d{4}$/', $reservation->code);
         $this->assertSame(Reservation::STATUS_MENUNGGU, $reservation->status);
+        $this->assertSame($customer->id, $reservation->user_id);
         $this->assertSame(Payment::STATUS_MENUNGGU, $reservation->payment->status);
         Storage::disk('public')->assertExists($reservation->payment->proof_image);
     }
@@ -70,7 +84,7 @@ class CiptaNuansaTest extends TestCase
     {
         Storage::fake('public');
         // Seed CN-2026-0412: hari ini 18:30 area lesehan, status menunggu verifikasi.
-        $this->post('/reservasi', $this->reservationPayload([
+        $this->actingAs($this->customer())->post('/reservasi', $this->reservationPayload([
             'reservation_date' => today()->toDateString(),
             'reservation_time' => '18:30',
             'area' => 'lesehan',
@@ -83,7 +97,7 @@ class CiptaNuansaTest extends TestCase
     public function test_validasi_reservasi_dan_nominal_dp(): void
     {
         Storage::fake('public');
-        $this->post('/reservasi', $this->reservationPayload([
+        $this->actingAs($this->customer())->post('/reservasi', $this->reservationPayload([
             'amount' => 100000,
             'guest_count' => 8,
             'table_capacity' => 4,
@@ -115,7 +129,7 @@ class CiptaNuansaTest extends TestCase
     public function test_admin_verifikasi_dp_mengonfirmasi_dan_qr_tampil(): void
     {
         Storage::fake('public');
-        $this->post('/reservasi', $this->reservationPayload());
+        $this->actingAs($this->customer())->post('/reservasi', $this->reservationPayload());
         $reservation = Reservation::where('email','sinta@example.com')->firstOrFail();
         $this->actingAs($this->admin())
             ->post(route('admin.reservations.approve-payment',$reservation))
@@ -194,5 +208,98 @@ class CiptaNuansaTest extends TestCase
         ])->assertRedirect(route('admin.password.edit'))->assertSessionHas('success');
         $this->assertTrue(Hash::check('password-baru-aman', $this->admin()->password));
         $this->assertFalse(Hash::check('password', $this->admin()->password));
+    }
+
+    public function test_pengunjung_bisa_lihat_publik_tetapi_reservasi_wajib_login_pelanggan(): void
+    {
+        $this->get('/')->assertOk();
+        $this->get('/menu')->assertOk();
+        $this->get('/status-reservasi')->assertOk();
+        $this->get('/reservasi')->assertRedirect(route('login'));
+        $this->post('/reservasi', [])->assertRedirect(route('login'));
+        $this->get('/login')->assertOk()
+            ->assertSee('Login Pelanggan')
+            ->assertSee('Registrasi di sini')
+            ->assertDontSee('name="role"', false);
+        $this->get('/register')->assertOk()
+            ->assertSee('Registrasi Pelanggan')
+            ->assertSee('Nomor Telepon')
+            ->assertSee('Konfirmasi Password')
+            ->assertDontSee('name="role"', false);
+    }
+
+    public function test_registrasi_pelanggan_otomatis_role_customer_dan_lanjut_reservasi(): void
+    {
+        $this->get('/reservasi')->assertRedirect(route('login'));
+
+        $this->post('/register', [
+            'name' => 'Pelanggan Baru',
+            'email' => 'baru@example.com',
+            'phone' => '0812-9999-8888',
+            'password' => 'password-baru',
+            'password_confirmation' => 'password-baru',
+            'role' => 'admin',
+            'is_admin' => 1,
+        ])->assertRedirect(route('reservations.create'));
+
+        $customer = User::where('email', 'baru@example.com')->firstOrFail();
+        $this->assertSame(User::ROLE_CUSTOMER, $customer->role);
+        $this->assertFalse((bool) $customer->is_admin);
+        $this->assertAuthenticatedAs($customer);
+        $this->get('/reservasi')->assertOk()
+            ->assertSee('value="Pelanggan Baru"', false)
+            ->assertSee('value="baru@example.com"', false)
+            ->assertSee('value="0812-9999-8888"', false);
+
+        $this->post('/logout')->assertRedirect(route('home'));
+        $this->assertGuest();
+    }
+
+    public function test_login_pelanggan_dan_batas_akses_admin(): void
+    {
+        $customer = $this->customer();
+
+        $this->get('/reservasi')->assertRedirect(route('login'));
+        $this->post('/login', [
+            'email' => 'sinta@example.com',
+            'password' => 'password-pelanggan',
+        ])->assertRedirect(route('reservations.create'));
+        $this->assertAuthenticatedAs($customer);
+        $this->get('/admin/dashboard')->assertForbidden();
+        $this->post('/logout')->assertRedirect(route('home'));
+
+        // Akun admin tidak dipakai pada login pelanggan.
+        $this->post('/login', [
+            'email' => 'admin@ciptanuansa.id',
+            'password' => 'password',
+        ])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        // Akun pelanggan juga tidak bisa masuk melalui login admin.
+        $this->post('/admin/login', [
+            'email' => 'sinta@example.com',
+            'password' => 'password-pelanggan',
+        ])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        // Admin tetap memakai halaman khusus dan tidak diarahkan ke form pelanggan.
+        $this->actingAs($this->admin())->get('/reservasi')
+            ->assertRedirect(route('admin.dashboard'));
+    }
+
+    public function test_registrasi_menolak_email_duplikat_dan_konfirmasi_salah(): void
+    {
+        $this->customer();
+
+        $this->post('/register', [
+            'name' => 'Sinta Lain',
+            'email' => 'sinta@example.com',
+            'phone' => '0812-1111-2222',
+            'password' => 'password-baru',
+            'password_confirmation' => 'tidak-sama',
+        ])->assertSessionHasErrors(['email', 'password']);
+
+        $this->assertSame(1, User::where('email', 'sinta@example.com')->count());
+        $this->assertGuest();
     }
 }

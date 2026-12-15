@@ -3,6 +3,7 @@ use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MenuController as AdminMenuController;
 use App\Http\Controllers\Admin\ReservationController as AdminReservationController;
+use App\Http\Controllers\Auth\CustomerAuthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\ReservationController;
@@ -10,9 +11,23 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class,'index'])->name('home');
 Route::get('/menu', [MenuController::class,'index'])->name('menus.index');
-Route::get('/reservasi', [ReservationController::class,'create'])->name('reservations.create');
-Route::post('/reservasi', [ReservationController::class,'store'])->name('reservations.store');
 Route::get('/status-reservasi', [ReservationController::class,'status'])->name('reservations.status');
+
+// Login dan registrasi khusus pelanggan. Halaman publik di atas tetap
+// dapat dibuka tanpa login; hanya proses reservasi yang dibatasi.
+Route::get('/login', [CustomerAuthController::class,'showLogin'])->name('login');
+Route::post('/login', [CustomerAuthController::class,'login'])
+    ->middleware('throttle:10,1')->name('login.store');
+Route::get('/register', [CustomerAuthController::class,'showRegister'])->name('register');
+Route::post('/register', [CustomerAuthController::class,'register'])
+    ->middleware('throttle:10,1')->name('register.store');
+Route::post('/logout', [CustomerAuthController::class,'logout'])
+    ->middleware(['auth','customer'])->name('logout');
+
+Route::middleware(['auth','customer'])->group(function () {
+    Route::get('/reservasi', [ReservationController::class,'create'])->name('reservations.create');
+    Route::post('/reservasi', [ReservationController::class,'store'])->name('reservations.store');
+});
 
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/login', [AuthController::class,'showLogin'])->name('login');

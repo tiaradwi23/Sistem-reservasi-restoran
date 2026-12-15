@@ -23,7 +23,18 @@
           <a class="nav-link-cn {{ request()->routeIs('reservations.create') || request()->routeIs('reservations.store') ? 'active' : '' }}" href="{{ route('reservations.create') }}">Reservasi</a>
           <a class="nav-link-cn {{ request()->routeIs('reservations.status') ? 'active' : '' }}" href="{{ route('reservations.status') }}">Status Reservasi</a>
         </div>
-        <a class="btn btn-outline-brown rounded-pill px-4 py-2" href="{{ route('admin.login') }}">♟ Login Admin</a>
+        @auth
+          @if (auth()->user()->isAdmin())
+            <a class="btn btn-outline-brown rounded-pill px-4 py-2" href="{{ route('admin.dashboard') }}">♟ Dashboard Admin</a>
+          @else
+            <form method="POST" action="{{ route('logout') }}" class="m-0">
+              @csrf
+              <button class="btn btn-outline-brown rounded-pill px-4 py-2" type="submit">♟ Keluar</button>
+            </form>
+          @endif
+        @else
+          <a class="btn btn-outline-brown rounded-pill px-4 py-2" href="{{ route('admin.login') }}">♟ Login Admin</a>
+        @endauth
       </div>
     </nav>
   </div>

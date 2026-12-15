@@ -11,7 +11,7 @@ use Illuminate\View\View;
 class AuthController extends Controller
 {
     public function showLogin(): View|RedirectResponse {
-        if (Auth::check() && Auth::user()->is_admin) return redirect()->route('admin.dashboard');
+        if (Auth::check() && Auth::user()->isAdmin()) return redirect()->route('admin.dashboard');
         return view('admin.auth.login');
     }
     public function login(Request $request): RedirectResponse {
@@ -21,7 +21,7 @@ class AuthController extends Controller
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             throw ValidationException::withMessages(['email'=>'Email atau password tidak sesuai.']);
         }
-        if (! Auth::user()->is_admin) {
+        if (! Auth::user()->isAdmin()) {
             Auth::logout(); $request->session()->invalidate(); $request->session()->regenerateToken();
             throw ValidationException::withMessages(['email'=>'Akun ini bukan akun admin restoran.']);
         }

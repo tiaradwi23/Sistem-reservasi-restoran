@@ -2,6 +2,7 @@
 namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 class Reservation extends Model
 {
@@ -11,8 +12,9 @@ class Reservation extends Model
     public const STATUS_SELESAI = 'selesai';
     public const STATUS_DIBATALKAN = 'dibatalkan';
     public const ACTIVE_STATUSES = [self::STATUS_MENUNGGU, self::STATUS_DIKONFIRMASI];
-    protected $fillable = ['code','customer_name','email','phone','reservation_date','reservation_time','guest_count','area','table_capacity','notes','status'];
+    protected $fillable = ['user_id','code','customer_name','email','phone','reservation_date','reservation_time','guest_count','area','table_capacity','notes','status'];
     protected function casts(): array { return ['reservation_date'=>'date','guest_count'=>'integer','table_capacity'=>'integer']; }
+    public function user(): BelongsTo { return $this->belongsTo(User::class); }
     public function payment(): HasOne { return $this->hasOne(Payment::class); }
     public function getStatusLabelAttribute(): string {
         return match($this->status) {

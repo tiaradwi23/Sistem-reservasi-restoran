@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
         // Aman untuk deploy ulang: data yang sudah ada tidak ditimpa.
         $admin = User::firstOrCreate(
             ['email'=>'admin@ciptanuansa.id'],
-            ['name'=>'Raka Pratama','password'=>Hash::make('password'),'is_admin'=>true]
+            ['name'=>'Raka Pratama','password'=>Hash::make('password'),'role'=>User::ROLE_ADMIN,'is_admin'=>true]
         );
 
         $categories = collect([

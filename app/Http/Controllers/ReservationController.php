@@ -16,9 +16,10 @@ class ReservationController extends Controller
     public function store(StoreReservationRequest $request): RedirectResponse
     {
         $data = $request->validated();
+        $customerId = $request->user()->id;
         $proofPath = $request->file('proof_image')->store('payments','public');
         try {
-            $reservation = DB::transaction(function () use ($data,$proofPath) {
+            $reservation = DB::transaction(function () use ($data,$proofPath,$customerId) {
                 $conflict = Reservation::where('area',$data['area'])
                     ->whereDate('reservation_date',$data['reservation_date'])
                     ->whereTime('reservation_time',$data['reservation_time'].':00')
@@ -30,6 +31,7 @@ class ReservationController extends Controller
                     ]);
                 }
                 $reservation = Reservation::create([
+                    'user_id' => $customerId,
                     'code' => Reservation::generateCode(),
                     'customer_name'=>$data['customer_name'],'email'=>$data['email'],'phone'=>$data['phone'],
                     'reservation_date'=>$data['reservation_date'],'reservation_time'=>$data['reservation_time'],

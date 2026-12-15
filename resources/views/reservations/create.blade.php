@@ -22,17 +22,17 @@
           <div class="row g-3 mt-1">
             <div class="col-md-6">
               <label class="form-label" for="customer_name">Nama Lengkap</label>
-              <input class="form-control @error('customer_name') is-invalid @enderror" id="customer_name" name="customer_name" value="{{ old('customer_name') }}" placeholder="Contoh: Ratna Sari" required>
+              <input class="form-control @error('customer_name') is-invalid @enderror" id="customer_name" name="customer_name" value="{{ old('customer_name', auth()->user()->name) }}" placeholder="Contoh: Ratna Sari" required>
               @error('customer_name')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
             <div class="col-md-6">
               <label class="form-label" for="email">Email</label>
-              <input class="form-control @error('email') is-invalid @enderror" id="email" type="email" name="email" value="{{ old('email') }}" placeholder="nama@email.id" required>
+              <input class="form-control @error('email') is-invalid @enderror" id="email" type="email" name="email" value="{{ old('email', auth()->user()->email) }}" placeholder="nama@email.id" required>
               @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
             <div class="col-md-6">
               <label class="form-label" for="phone">Nomor Handphone</label>
-              <input class="form-control @error('phone') is-invalid @enderror" id="phone" name="phone" value="{{ old('phone') }}" placeholder="0812-xxxx-xxxx" required>
+              <input class="form-control @error('phone') is-invalid @enderror" id="phone" name="phone" value="{{ old('phone', auth()->user()->phone) }}" placeholder="0812-xxxx-xxxx" required>
               @error('phone')<div class="invalid-feedback">{{ $message }}</div>@enderror
             </div>
             <div class="col-md-6">
