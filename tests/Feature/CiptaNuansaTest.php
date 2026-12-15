@@ -118,9 +118,10 @@ class CiptaNuansaTest extends TestCase
 
     public function test_tamu_tidak_bisa_akses_admin_dan_login_admin_berhasil(): void
     {
-        $this->get('/admin/dashboard')->assertRedirect(route('admin.login'));
-        $this->get('/admin/menus')->assertRedirect(route('admin.login'));
-        $this->post('/admin/login', ['email'=>'admin@ciptanuansa.id','password'=>'password'])
+        $this->get('/admin/dashboard')->assertRedirect(route('login'));
+        $this->get('/admin/menus')->assertRedirect(route('login'));
+        $this->get('/admin/login')->assertRedirect(route('login'));
+        $this->post('/login', ['email'=>'admin@ciptanuansa.id','password'=>'password'])
             ->assertRedirect(route('admin.dashboard'));
         $this->assertAuthenticatedAs($this->admin());
         $this->get('/admin/dashboard')->assertOk()->assertSee('Selamat Bertugas, Raka!')->assertSee('Grafik Reservasi Bulanan');
@@ -193,7 +194,7 @@ class CiptaNuansaTest extends TestCase
 
     public function test_admin_bisa_ganti_password_dan_password_lama_ditolak(): void
     {
-        $this->get('/admin/ganti-password')->assertRedirect(route('admin.login'));
+        $this->get('/admin/ganti-password')->assertRedirect(route('login'));
         $this->actingAs($this->admin())->get('/admin/ganti-password')
             ->assertOk()->assertSee('Ganti Password Admin');
         $this->actingAs($this->admin())->put('/admin/ganti-password', [
@@ -210,7 +211,7 @@ class CiptaNuansaTest extends TestCase
         $this->assertFalse(Hash::check('password', $this->admin()->password));
     }
 
-    public function test_pengunjung_bisa_lihat_publik_tetapi_reservasi_wajib_login_pelanggan(): void
+    public function test_pengunjung_bisa_lihat_publik_tetapi_reservasi_wajib_login(): void
     {
         $this->get('/')->assertOk();
         $this->get('/menu')->assertOk();
@@ -218,7 +219,9 @@ class CiptaNuansaTest extends TestCase
         $this->get('/reservasi')->assertRedirect(route('login'));
         $this->post('/reservasi', [])->assertRedirect(route('login'));
         $this->get('/login')->assertOk()
-            ->assertSee('Login Pelanggan')
+            ->assertSee('Login')
+            ->assertSee('Admin akan diarahkan ke dashboard')
+            ->assertSee('Belum memiliki akun pelanggan?')
             ->assertSee('Registrasi di sini')
             ->assertDontSee('name="role"', false);
         $this->get('/register')->assertOk()
@@ -255,7 +258,7 @@ class CiptaNuansaTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_login_pelanggan_dan_batas_akses_admin(): void
+    public function test_login_gabungan_mengarahkan_berdasarkan_role_dan_batas_akses(): void
     {
         $customer = $this->customer();
 
@@ -268,23 +271,16 @@ class CiptaNuansaTest extends TestCase
         $this->get('/admin/dashboard')->assertForbidden();
         $this->post('/logout')->assertRedirect(route('home'));
 
-        // Akun admin tidak dipakai pada login pelanggan.
+        // Halaman login yang sama menerima akun admin yang sudah terdaftar
+        // dan mengarahkannya ke dashboard berdasarkan role.
         $this->post('/login', [
             'email' => 'admin@ciptanuansa.id',
             'password' => 'password',
-        ])->assertSessionHasErrors('email');
+        ])->assertRedirect(route('admin.dashboard'));
+        $this->assertAuthenticatedAs($this->admin());
+        $this->get('/reservasi')->assertRedirect(route('admin.dashboard'));
+        $this->post('/logout')->assertRedirect(route('home'));
         $this->assertGuest();
-
-        // Akun pelanggan juga tidak bisa masuk melalui login admin.
-        $this->post('/admin/login', [
-            'email' => 'sinta@example.com',
-            'password' => 'password-pelanggan',
-        ])->assertSessionHasErrors('email');
-        $this->assertGuest();
-
-        // Admin tetap memakai halaman khusus dan tidak diarahkan ke form pelanggan.
-        $this->actingAs($this->admin())->get('/reservasi')
-            ->assertRedirect(route('admin.dashboard'));
     }
 
     public function test_registrasi_menolak_email_duplikat_dan_konfirmasi_salah(): void

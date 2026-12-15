@@ -40,29 +40,38 @@ class CustomerAuthController extends Controller
             'password.required' => 'Password wajib diisi.',
         ]);
 
-        if (! Auth::attempt($credentials)) {
+        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             throw ValidationException::withMessages([
                 'email' => 'Email atau password tidak sesuai.',
             ]);
         }
 
-        if (! Auth::user()->isCustomer()) {
-            $isAdmin = Auth::user()->isAdmin();
+        $user = Auth::user();
+
+        if (! $user->isAdmin() && ! $user->isCustomer()) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
             throw ValidationException::withMessages([
-                'email' => $isAdmin
-                    ? 'Akun admin silakan masuk melalui halaman Login Admin.'
-                    : 'Akun ini tidak memiliki akses pelanggan.',
+                'email' => 'Akun ini tidak memiliki akses ke website restoran.',
             ]);
         }
 
         $request->session()->regenerate();
 
+        // Satu halaman login untuk semua akun. Role yang tersimpan di
+        // database menentukan tujuan setelah login, tanpa pilihan role
+        // pada form: admin ke dashboard, pelanggan ke reservasi.
+        if ($user->isAdmin()) {
+            $request->session()->forget('url.intended');
+
+            return redirect()->route('admin.dashboard')
+                ->with('success', 'Selamat datang kembali, '.$user->name.'.');
+        }
+
         return $this->redirectAfterCustomerAuth($request)
-            ->with('success', 'Selamat datang, '.Auth::user()->name.'. Silakan lanjutkan reservasi Anda.');
+            ->with('success', 'Selamat datang, '.$user->name.'. Silakan lanjutkan reservasi Anda.');
     }
 
     public function showRegister(Request $request): View|RedirectResponse
@@ -126,7 +135,7 @@ class CustomerAuthController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('home')
-            ->with('success', 'Anda telah keluar dari akun pelanggan.');
+            ->with('success', 'Anda telah keluar dari akun Anda.');
     }
 
     private function redirectAfterCustomerAuth(Request $request): RedirectResponse

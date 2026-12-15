@@ -13,8 +13,9 @@ Route::get('/', [HomeController::class,'index'])->name('home');
 Route::get('/menu', [MenuController::class,'index'])->name('menus.index');
 Route::get('/status-reservasi', [ReservationController::class,'status'])->name('reservations.status');
 
-// Login dan registrasi khusus pelanggan. Halaman publik di atas tetap
-// dapat dibuka tanpa login; hanya proses reservasi yang dibatasi.
+// Satu halaman login untuk admin dan pelanggan. Tujuan setelah login
+// ditentukan oleh role akun. Registrasi hanya membuat akun pelanggan.
+// Halaman publik di atas tetap dapat dibuka tanpa login.
 Route::get('/login', [CustomerAuthController::class,'showLogin'])->name('login');
 Route::post('/login', [CustomerAuthController::class,'login'])
     ->middleware('throttle:10,1')->name('login.store');
@@ -22,7 +23,7 @@ Route::get('/register', [CustomerAuthController::class,'showRegister'])->name('r
 Route::post('/register', [CustomerAuthController::class,'register'])
     ->middleware('throttle:10,1')->name('register.store');
 Route::post('/logout', [CustomerAuthController::class,'logout'])
-    ->middleware(['auth','customer'])->name('logout');
+    ->middleware('auth')->name('logout');
 
 Route::middleware(['auth','customer'])->group(function () {
     Route::get('/reservasi', [ReservationController::class,'create'])->name('reservations.create');
@@ -30,8 +31,8 @@ Route::middleware(['auth','customer'])->group(function () {
 });
 
 Route::prefix('admin')->name('admin.')->group(function () {
-    Route::get('/login', [AuthController::class,'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class,'login'])->name('login.store');
+    // URL lama tetap bekerja, tetapi diarahkan ke halaman login gabungan.
+    Route::redirect('/login', '/login')->name('login');
     Route::middleware(['auth','admin'])->group(function () {
         Route::post('/logout', [AuthController::class,'logout'])->name('logout');
         Route::get('/ganti-password', [AuthController::class,'showChangePassword'])->name('password.edit');

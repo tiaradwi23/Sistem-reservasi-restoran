@@ -33,7 +33,7 @@
             </form>
           @endif
         @else
-          <a class="btn btn-outline-brown rounded-pill px-4 py-2" href="{{ route('admin.login') }}">♟ Login Admin</a>
+          <a class="btn btn-outline-brown rounded-pill px-4 py-2" href="{{ route('login') }}">♟ Login</a>
         @endauth
       </div>
     </nav>

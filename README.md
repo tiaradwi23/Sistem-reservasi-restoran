@@ -13,11 +13,11 @@ Dibangun dengan **Laravel 13**, **PHP 8.3**, **MySQL**, **Bootstrap 5** (lokal d
 
 ### Pelanggan (role `customer`)
 - **Registrasi Pelanggan** (`/register`) — nama lengkap, email, nomor telepon, password, dan konfirmasi password. Akun baru otomatis berperan sebagai `customer`.
-- **Login Pelanggan** (`/login`) — email dan password, dengan tautan ke registrasi. Setelah login/registrasi dari tombol Reservasi, pelanggan diarahkan kembali ke form reservasi.
+- **Login gabungan** (`/login`) — satu halaman untuk admin dan pelanggan, tanpa pilihan role. Role akun menentukan tujuan: pelanggan diarahkan kembali ke form reservasi, sedangkan admin diarahkan ke dashboard.
 - **Reservasi** — form nama lengkap, email, nomor handphone, tanggal, jam, jumlah pengunjung, area (Indoor, Outdoor, Lesehan), kapasitas meja (2, 4, 6, 8, 10, 14 orang), catatan, informasi pembayaran DP (QRIS + Bank Mandiri + Bank BCA dengan tombol Salin), upload bukti pembayaran DP (JPG/PNG, maks. 2MB), nama pengirim, dan nominal transfer.
 
 ### Admin
-- **Login Admin** (`/admin/login`) — email dan password, dengan opsi Ingat Saya. Admin memakai akun yang sudah tersedia dan tidak melakukan registrasi.
+- **Login admin** — admin memakai akun yang sudah terdaftar melalui halaman login gabungan (`/login`) dan tidak melakukan registrasi. URL lama `/admin/login` diarahkan ke `/login`.
 - **Dashboard** — total reservasi, reservasi hari ini (+ total tamu), menunggu verifikasi DP, total menu, grafik reservasi bulanan dari database, notifikasi, dan reservasi terbaru.
 - **Kelola Menu** — CRUD menu (tambah, detail, edit, hapus), upload gambar, kategori, harga Rupiah, deskripsi, status Tersedia/Habis, label Best Seller/Menu Favorit, dan penanda menu favorit beranda.
 - **Kelola Reservasi** — daftar reservasi dengan pencarian, filter tanggal dan status; detail reservasi dan bukti DP; setujui DP (status menjadi Dikonfirmasi); tolak DP (status menjadi Dibatalkan); ubah status menjadi Selesai/Dibatalkan; QR Code tampil setelah konfirmasi.

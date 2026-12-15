@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Login Pelanggan — Restoran Cipta Nuansa</title>
+  <title>Login — Restoran Cipta Nuansa</title>
   <link rel="stylesheet" href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}">
   <link rel="stylesheet" href="{{ asset('css/app.css?v=20261213-3') }}">
 </head>
@@ -14,7 +14,7 @@
         <section class="login-left">
           <span class="badge-soft badge-green mb-3">♧ Suasana Lesehan Keluarga • Indoor &amp; Outdoor</span>
           <h1 class="display-6">Selamat Datang di<br>Restoran Cipta Nuansa</h1>
-          <p class="text-muted-cn mt-3" style="max-width:36rem">Masuk sebagai pelanggan untuk melanjutkan reservasi meja dan menikmati pengalaman bersantap yang hangat bersama keluarga.</p>
+          <p class="text-muted-cn mt-3" style="max-width:36rem">Masuk dengan akun yang sudah terdaftar. Admin akan diarahkan ke dashboard, sedangkan pelanggan dapat melanjutkan reservasi meja.</p>
           <div class="hero-img mt-4">
             <img src="{{ asset('images/hero-pendopo.jpg') }}" alt="Foto pendopo Restoran Cipta Nuansa" style="min-height:280px">
             <div class="position-absolute bottom-0 start-0 p-4 text-white">
@@ -37,8 +37,8 @@
           <div class="text-center mb-4">
             <div class="d-flex justify-content-center mb-3">@include('partials.logo')</div>
             <div class="small" style="color:var(--green)">Restoran Cipta Nuansa</div>
-            <h1 class="h2 mt-1">Login Pelanggan</h1>
-            <p class="text-muted-cn small">Silakan masuk untuk melanjutkan proses reservasi meja Anda.</p>
+            <h1 class="h2 mt-1">Login</h1>
+            <p class="text-muted-cn small">Silakan masuk menggunakan email dan password akun Anda.</p>
           </div>
           @include('partials.alerts')
           <form method="POST" action="{{ route('login.store') }}" novalidate>
@@ -58,7 +58,7 @@
             </div>
             <button class="btn btn-brown w-100 py-3" type="submit">⇥ Masuk</button>
             <p class="text-center small text-muted-cn mt-4 mb-0">
-              Belum memiliki akun?
+              Belum memiliki akun pelanggan?
               <a href="{{ route('register') }}" class="fw-bold text-decoration-none" style="color:var(--brown)">Registrasi di sini</a>
             </p>
             <a href="{{ route('home') }}" class="btn btn-cream w-100 py-3 mt-3">← Kembali ke Website</a>

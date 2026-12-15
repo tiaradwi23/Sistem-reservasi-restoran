@@ -32,7 +32,7 @@
             <li><a href="{{ route('home') }}">Beranda</a></li>
             <li><a href="{{ route('menus.index') }}">Daftar Menu</a></li>
             <li><a href="{{ route('reservations.create') }}">Reservasi Meja</a></li>
-            <li><a href="{{ route('admin.login') }}">Login Admin</a></li>
+            <li><a href="{{ route('login') }}">Login</a></li>
           </ul>
         @else
           <h4>Lokasi Kami</h4>
