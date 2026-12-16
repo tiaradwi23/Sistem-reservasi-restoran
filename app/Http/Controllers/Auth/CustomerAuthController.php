@@ -70,7 +70,7 @@ class CustomerAuthController extends Controller
         }
 
         return $this->redirectAfterCustomerAuth($request)
-            ->with('success', 'Selamat datang, '.$user->name.'. Silakan lanjutkan reservasi Anda.');
+            ->with('success', 'Selamat datang kembali, '.$user->name.'.');
     }
 
     public function showRegister(Request $request): View|RedirectResponse
@@ -126,7 +126,7 @@ class CustomerAuthController extends Controller
         $request->session()->regenerate();
 
         return $this->redirectAfterCustomerAuth($request)
-            ->with('success', 'Registrasi berhasil. Selamat datang, '.$user->name.'. Silakan lanjutkan reservasi Anda.');
+            ->with('success', 'Registrasi berhasil. Selamat datang, '.$user->name.'.');
     }
 
     public function logout(Request $request): RedirectResponse
@@ -144,8 +144,12 @@ class CustomerAuthController extends Controller
         $intended = $request->session()->pull('url.intended');
         $path = is_string($intended) ? parse_url($intended, PHP_URL_PATH) : null;
 
-        // Hanya tujuan reservasi yang diteruskan. Ini mencegah URL intended
+        // Hanya tujuan pelanggan yang diteruskan. Ini mencegah URL intended
         // lama dari area admin membawa pelanggan ke halaman terlarang.
-        return redirect()->to($path === '/reservasi' ? $intended : route('reservations.create'));
+        return redirect()->to(
+            in_array($path, ['/reservasi', '/status-reservasi'], true)
+                ? $intended
+                : route('reservations.create')
+        );
     }
 }

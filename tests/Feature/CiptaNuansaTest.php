@@ -104,16 +104,87 @@ class CiptaNuansaTest extends TestCase
         ]))->assertSessionHasErrors(['amount','guest_count']);
     }
 
-    public function test_status_lookup_dan_qr_hanya_setelah_dikonfirmasi(): void
+    public function test_status_hanya_menampilkan_reservasi_milik_pelanggan(): void
     {
-        $this->get('/status-reservasi?code=CN-2026-0412')
+        $owner = $this->customer();
+        $otherCustomer = $this->customer([
+            'name' => 'Pelanggan Lain',
+            'email' => 'lain@example.com',
+        ]);
+
+        // Dua reservasi contoh dihubungkan ke pemilik untuk menguji daftar,
+        // detail, dan QR. Reservasi contoh lain tetap tanpa user_id.
+        Reservation::whereIn('code', ['CN-2026-0411', 'CN-2026-0412'])
+            ->update(['user_id' => $owner->id]);
+
+        // Tamu tidak lagi dapat membuka halaman status atau detail kode.
+        $this->get('/status-reservasi')->assertRedirect(route('login'));
+        $this->get('/status-reservasi?code=CN-2026-0411')->assertRedirect(route('login'));
+
+        // Jika pemilik memiliki lebih dari satu reservasi, halaman menampilkan
+        // pilihan reservasinya sendiri dan detail baru tampil setelah dipilih.
+        $this->actingAs($owner)->get('/status-reservasi')
+            ->assertOk()
+            ->assertSee('Pilih reservasi Anda:')
+            ->assertSee('Cari Reservasi')
+            ->assertSee('CN-2026-0411')
+            ->assertSee('CN-2026-0412')
+            ->assertDontSee('CN-2026-0410')
+            ->assertDontSee('CN-2026-0409')
+            ->assertDontSee('Bapak Hendra Wijaya')
+            ->assertDontSee('Ibu Ratna Sari')
+            ->assertDontSee('Nadia Kusuma')
+            ->assertDontSee('Dimas Prasetyo');
+
+        // Jika pelanggan hanya memiliki satu reservasi, detail dan QR langsung
+        // tampil tanpa kolom pencarian atau tombol Cari Reservasi.
+        $singleCustomer = $this->customer([
+            'name' => 'Pelanggan Satu Reservasi',
+            'email' => 'satu@example.com',
+        ]);
+        Reservation::where('code', 'CN-2026-0408')
+            ->update(['user_id' => $singleCustomer->id]);
+        $this->actingAs($singleCustomer)->get('/status-reservasi')
+            ->assertOk()
+            ->assertSee('CN-2026-0408')
+            ->assertSee('Keluarga Besar Santoso')
+            ->assertSee('Dikonfirmasi')
+            ->assertSee('alt="QR Code check-in reservasi CN-2026-0408"', false)
+            ->assertDontSee('Cari Reservasi')
+            ->assertDontSee('Pilih reservasi Anda:');
+
+        $this->actingAs($owner)->get('/status-reservasi?code=CN-2026-0412')
             ->assertOk()->assertSee('Ibu Ratna Sari')->assertSee('Menunggu Verifikasi')
             ->assertDontSee('alt="QR Code check-in');
-        $this->get('/status-reservasi?code=CN-2026-0411')
+        $this->actingAs($owner)->get('/status-reservasi?code=CN-2026-0411')
             ->assertOk()->assertSee('Bapak Hendra Wijaya')->assertSee('Lunas DP')
             ->assertSee('alt="QR Code check-in reservasi CN-2026-0411"', false)
             ->assertSee('data:image/svg+xml;base64,', false);
-        $this->get('/status-reservasi?code=TIDAK-ADA')->assertOk()->assertSee('tidak ditemukan');
+
+        // Pelanggan lain tidak melihat daftar, detail, nama, atau QR pemilik.
+        // Kode yang sebenarnya ada diperlakukan sama seperti tidak ditemukan.
+        $this->actingAs($otherCustomer)->get('/status-reservasi')
+            ->assertOk()
+            ->assertSee('Belum ada reservasi pada akun ini.')
+            ->assertDontSee('Cari Reservasi')
+            ->assertDontSee('CN-2026-0411')
+            ->assertDontSee('CN-2026-0412')
+            ->assertDontSee('Bapak Hendra Wijaya')
+            ->assertDontSee('Ibu Ratna Sari');
+        $this->actingAs($otherCustomer)->get('/status-reservasi?code=CN-2026-0411')
+            ->assertOk()
+            ->assertSee('tidak ditemukan pada akun Anda')
+            ->assertDontSee('Bapak Hendra Wijaya')
+            ->assertDontSee('alt="QR Code check-in reservasi CN-2026-0411"', false)
+            ->assertDontSee('data:image/svg+xml;base64,', false);
+
+        // Reservasi lama/contoh tanpa pemilik juga tidak bocor ke pelanggan.
+        $this->actingAs($owner)->get('/status-reservasi?code=CN-2026-0410')
+            ->assertOk()
+            ->assertSee('tidak ditemukan pada akun Anda')
+            ->assertDontSee('Nadia Kusuma');
+        $this->actingAs($owner)->get('/status-reservasi?code=TIDAK-ADA')
+            ->assertOk()->assertSee('tidak ditemukan pada akun Anda');
     }
 
     public function test_tamu_tidak_bisa_akses_admin_dan_login_admin_berhasil(): void
@@ -130,7 +201,8 @@ class CiptaNuansaTest extends TestCase
     public function test_admin_verifikasi_dp_mengonfirmasi_dan_qr_tampil(): void
     {
         Storage::fake('public');
-        $this->actingAs($this->customer())->post('/reservasi', $this->reservationPayload());
+        $customer = $this->customer();
+        $this->actingAs($customer)->post('/reservasi', $this->reservationPayload());
         $reservation = Reservation::where('email','sinta@example.com')->firstOrFail();
         $this->actingAs($this->admin())
             ->post(route('admin.reservations.approve-payment',$reservation))
@@ -138,7 +210,7 @@ class CiptaNuansaTest extends TestCase
         $reservation->refresh();
         $this->assertSame(Reservation::STATUS_DIKONFIRMASI, $reservation->status);
         $this->assertSame(Payment::STATUS_LUNAS, $reservation->payment->status);
-        $this->get('/status-reservasi?code='.$reservation->code)
+        $this->actingAs($customer)->get('/status-reservasi?code='.$reservation->code)
             ->assertOk()->assertSee('data:image/svg+xml;base64,', false);
     }
 
@@ -226,11 +298,11 @@ class CiptaNuansaTest extends TestCase
         $this->assertAuthenticatedAs($this->admin());
     }
 
-    public function test_pengunjung_bisa_lihat_publik_tetapi_reservasi_wajib_login(): void
+    public function test_pengunjung_bisa_lihat_publik_tetapi_reservasi_dan_status_wajib_login(): void
     {
         $this->get('/')->assertOk();
         $this->get('/menu')->assertOk();
-        $this->get('/status-reservasi')->assertOk();
+        $this->get('/status-reservasi')->assertRedirect(route('login'));
         $this->get('/reservasi')->assertRedirect(route('login'));
         $this->post('/reservasi', [])->assertRedirect(route('login'));
         foreach (['/login', '/register'] as $path) {
@@ -299,12 +371,13 @@ class CiptaNuansaTest extends TestCase
     {
         $customer = $this->customer();
 
-        $this->get('/reservasi')->assertRedirect(route('login'));
+        $this->get('/status-reservasi')->assertRedirect(route('login'));
         $this->post('/login', [
             'email' => 'sinta@example.com',
             'password' => 'password-pelanggan',
-        ])->assertRedirect(route('reservations.create'));
+        ])->assertRedirect(route('reservations.status'));
         $this->assertAuthenticatedAs($customer);
+        $this->get('/status-reservasi')->assertOk()->assertSee('Belum ada reservasi pada akun ini.');
         $this->get('/admin/dashboard')->assertForbidden();
         $this->post('/logout')->assertRedirect(route('home'));
 
@@ -316,6 +389,7 @@ class CiptaNuansaTest extends TestCase
         ])->assertRedirect(route('admin.dashboard'));
         $this->assertAuthenticatedAs($this->admin());
         $this->get('/reservasi')->assertRedirect(route('admin.dashboard'));
+        $this->get('/status-reservasi')->assertRedirect(route('admin.dashboard'));
         $this->post('/logout')->assertRedirect(route('home'));
         $this->assertGuest();
     }

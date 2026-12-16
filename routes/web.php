@@ -11,11 +11,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class,'index'])->name('home');
 Route::get('/menu', [MenuController::class,'index'])->name('menus.index');
-Route::get('/status-reservasi', [ReservationController::class,'status'])->name('reservations.status');
 
 // Satu halaman login untuk admin dan pelanggan. Tujuan setelah login
 // ditentukan oleh role akun. Registrasi hanya membuat akun pelanggan.
-// Halaman publik di atas tetap dapat dibuka tanpa login.
+// Beranda dan Menu tetap dapat dibuka tanpa login. Status Reservasi
+// berada di grup pelanggan di bawah agar setiap pelanggan hanya dapat
+// melihat reservasi yang dibuat dari akunnya sendiri.
 Route::get('/login', [CustomerAuthController::class,'showLogin'])->name('login');
 Route::post('/login', [CustomerAuthController::class,'login'])
     ->middleware('throttle:10,1')->name('login.store');
@@ -28,6 +29,7 @@ Route::post('/logout', [CustomerAuthController::class,'logout'])
 Route::middleware(['auth','customer'])->group(function () {
     Route::get('/reservasi', [ReservationController::class,'create'])->name('reservations.create');
     Route::post('/reservasi', [ReservationController::class,'store'])->name('reservations.store');
+    Route::get('/status-reservasi', [ReservationController::class,'status'])->name('reservations.status');
 });
 
 Route::prefix('admin')->name('admin.')->group(function () {

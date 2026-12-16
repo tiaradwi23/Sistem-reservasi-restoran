@@ -9,12 +9,12 @@ Dibangun dengan **Laravel 13**, **PHP 8.3**, **MySQL**, **Bootstrap 5** (lokal d
 ### Pengunjung (tanpa login)
 - **Beranda** — profil singkat restoran, menu favorit, keunggulan, galeri, informasi kontak, dan peta ilustrasi lokal.
 - **Menu** — daftar menu dengan filter kategori (Semua, Makanan, Minuman, Paket Keluarga, Dessert) dan pencarian, rekomendasi menu, serta CTA reservasi.
-- **Status Reservasi** — cek status memakai kode reservasi tanpa login; QR Code check-in tampil setelah reservasi dikonfirmasi.
 
 ### Pelanggan (role `customer`)
 - **Registrasi Pelanggan** (`/register`) — nama lengkap, email, nomor telepon, password, dan konfirmasi password. Akun baru otomatis berperan sebagai `customer`.
 - **Login gabungan** (`/login`) — satu halaman untuk admin dan pelanggan, tanpa pilihan role. Role akun menentukan tujuan: pelanggan diarahkan kembali ke form reservasi, sedangkan admin diarahkan ke dashboard.
 - **Reservasi** — form nama lengkap, email, nomor handphone, tanggal, jam, jumlah pengunjung, area (Indoor, Outdoor, Lesehan), kapasitas meja (2, 4, 6, 8, 10, 14 orang), catatan, informasi pembayaran DP (QRIS + Bank Mandiri + Bank BCA dengan tombol Salin), upload bukti pembayaran DP (JPG/PNG, maks. 2MB), nama pengirim, dan nominal transfer.
+- **Status Reservasi** — hanya dapat dibuka setelah login sebagai pelanggan. Jika pelanggan hanya memiliki satu reservasi, detailnya langsung ditampilkan tanpa perlu mencari kode; jika memiliki beberapa reservasi, pelanggan memilih salah satu dari daftar miliknya atau mencari kodenya. Daftar dan pencarian dibatasi pada reservasi milik akun tersebut (`reservations.user_id`), sehingga pelanggan tidak dapat melihat status, detail, atau QR Code reservasi pelanggan lain. QR Code check-in tampil setelah reservasi dikonfirmasi.
 
 ### Admin
 - **Login admin** — admin memakai akun yang sudah terdaftar melalui halaman login gabungan (`/login`) dan tidak melakukan registrasi. URL lama `/admin/login` diarahkan ke `/login`.
@@ -24,8 +24,8 @@ Dibangun dengan **Laravel 13**, **PHP 8.3**, **MySQL**, **Bootstrap 5** (lokal d
 
 ## Aturan Sistem
 
-- **Akses reservasi:** pengunjung dapat membuka halaman publik tanpa login, tetapi membuka/mengirim form reservasi wajib login sebagai pelanggan. Middleware `customer` membatasi reservasi untuk role `customer`; middleware `admin` membatasi dashboard dan CRUD untuk role `admin` (penanda lama `is_admin` tetap diakui).
-- **Keterkaitan reservasi:** reservasi baru menyimpan `user_id` pelanggan yang sedang login. Reservasi lama tetap tersimpan dengan `user_id` kosong karena kolomnya nullable.
+- **Akses reservasi:** pengunjung dapat membuka Beranda dan Menu tanpa login, tetapi membuka/mengirim form reservasi dan membuka Status Reservasi wajib login sebagai pelanggan. Middleware `customer` membatasi kedua halaman tersebut untuk role `customer`; middleware `admin` membatasi dashboard dan CRUD untuk role `admin` (penanda lama `is_admin` tetap diakui).
+- **Keterkaitan dan privasi reservasi:** reservasi baru menyimpan `user_id` pelanggan yang sedang login. Halaman Status Reservasi hanya menampilkan dan mencari reservasi dengan `user_id` akun tersebut; kode milik pelanggan lain diperlakukan sebagai tidak ditemukan pada akun itu. Reservasi lama tetap tersimpan dengan `user_id` kosong karena kolomnya nullable, tetapi tidak ditampilkan pada halaman status pelanggan.
 - **Kode reservasi** dibuat otomatis dengan format `CN-TAHUN-NOMOR`, contoh `CN-2026-0414`.
 - **Anti bentrok:** reservasi aktif (status *Menunggu Verifikasi* atau *Dikonfirmasi*) pada **area + tanggal + jam yang sama** akan ditolak dengan pesan agar memilih jam atau area lain. Pengecekan ulang dilakukan di dalam transaksi database.
 - **Status reservasi:** Menunggu Verifikasi → Dikonfirmasi (setelah admin menyetujui DP) → Selesai, atau Dibatalkan. Reservasi yang masih menunggu hanya bisa dibatalkan admin (atau ditolak pembayarannya); reservasi Selesai/Dibatalkan tidak bisa diubah lagi.
@@ -92,7 +92,7 @@ Seeder aman dijalankan berulang (`migrate:fresh --seed` maupun `db:seed` ulang t
 
 - 4 kategori: Makanan, Minuman, Paket Keluarga, Dessert.
 - 10 menu persis desain Figma (Gurame Bakar Madu, Paket Nasi Liwet Keluarga, Sate Maranggi, Sop Buntut, Ayam Bakar Bambu, Es Cendol, Es Kelapa Muda, Wedang Jahe, Es Jeruk Nipis, Pisang Goreng Keju & Klepon berstatus Habis) dengan foto makanan/minuman asli di `public/images/menus`.
-- 6 reservasi contoh dengan tanggal relatif terhadap hari seeder dijalankan, sehingga dashboard selalu hidup dan chip kode contoh di halaman Status Reservasi berfungsi:
+- 6 reservasi contoh dengan tanggal relatif terhadap hari seeder dijalankan, sehingga dashboard admin selalu hidup. Reservasi contoh ini tidak terhubung ke akun pelanggan, sehingga tidak ditampilkan pada halaman Status Reservasi pelanggan:
   - `CN-2026-0411` — Bapak Hendra Wijaya, hari ini 12:30, Outdoor, Dikonfirmasi/Lunas DP.
   - `CN-2026-0412` — Ibu Ratna Sari, hari ini 18:30, Lesehan, Menunggu Verifikasi.
   - `CN-2026-0413` — Budi Santoso, besok 12:00, Outdoor, Menunggu Verifikasi.
@@ -148,4 +148,4 @@ Test Feature memakai SQLite in-memory (sudah diatur di `phpunit.xml`), jadi tida
 php artisan test
 ```
 
-Cakupan: halaman publik tanpa login, gambar mini-card Sekilas Pengalaman pada login/register, reservasi wajib login pelanggan, registrasi role `customer` lalu logout dan login lagi dengan akun yang sama, login admin hasil seeder, ganti password lalu login ulang dengan password baru, batas akses pelanggan/admin, beranda/menu tampil dengan data seed, reservasi berhasil terhubung ke akun pelanggan dan kode terbentuk, konflik area/tanggal/jam ditolak, validasi DP dan kapasitas, lookup status dan QR sebelum/sesudah konfirmasi, login admin, dashboard, verifikasi/tolak DP, transisi status, CRUD menu, dan tamu tidak bisa mengakses halaman admin.
+Cakupan: Beranda/Menu tanpa login, gambar mini-card Sekilas Pengalaman pada login/register, reservasi dan Status Reservasi wajib login pelanggan, privasi status agar pelanggan hanya melihat reservasi miliknya, detail langsung tampil bila hanya ada satu reservasi, pilihan tampil bila ada beberapa reservasi, dan kode pelanggan lain tidak dapat dibuka, registrasi role `customer` lalu logout dan login lagi dengan akun yang sama, login admin hasil seeder, ganti password lalu login ulang dengan password baru, batas akses pelanggan/admin, beranda/menu tampil dengan data seed, reservasi berhasil terhubung ke akun pelanggan dan kode terbentuk, konflik area/tanggal/jam ditolak, validasi DP dan kapasitas, QR sebelum/sesudah konfirmasi, login admin, dashboard, verifikasi/tolak DP, transisi status, CRUD menu, dan tamu tidak bisa mengakses halaman admin.

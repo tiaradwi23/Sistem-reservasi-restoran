@@ -3,32 +3,44 @@
 @section('content')
 <section class="hero text-center">
   <div class="container">
-    <span class="badge-soft badge-green mb-3">▦ Lacak Pemesanan Tanpa Login</span>
+    <span class="badge-soft badge-green mb-3">▦ Lacak Pemesanan Akun Anda</span>
     <h1>Cek Status Reservasi</h1>
-    <p class="text-muted-cn mt-3">Masukkan kode reservasi untuk melihat status pemesanan meja Anda.</p>
+    <p class="text-muted-cn mt-3">Detail reservasi dari akun Anda ditampilkan langsung. Jika Anda memiliki beberapa reservasi, pilih salah satu untuk melihat detailnya.</p>
   </div>
 </section>
 
 <section class="section pt-4">
   <div class="container">
     @include('partials.alerts')
-    <form method="GET" action="{{ route('reservations.status') }}" class="card-cn p-4 mx-auto mb-4" style="max-width:900px">
-      <label class="form-label" for="code">Kode Reservasi</label>
-      <div class="d-flex flex-column flex-md-row gap-3">
-        <input class="form-control flex-grow-1" id="code" name="code" value="{{ $code }}" placeholder="Contoh: CN-2026-0411" required>
-        <button class="btn btn-brown px-5" type="submit">⌕ Cari Reservasi</button>
+    @php($reservationCount = $ownReservations->count())
+
+    @if ($reservationCount === 0 && ! $notFound)
+      <div class="card-cn p-4 p-md-5 mx-auto mb-4 text-center" style="max-width:900px">
+        <h2 class="h4 mb-2">Belum ada reservasi pada akun ini.</h2>
+        <p class="text-muted-cn mb-0">Setelah Anda membuat reservasi, detail dan statusnya akan langsung tampil di halaman ini.</p>
       </div>
-      <div class="mt-3 small">
-        <span class="text-muted-cn me-2">Coba kode contoh:</span>
-        <a class="chip-code badge-green" href="{{ route('reservations.status',['code'=>'CN-2026-0411']) }}">CN-2026-0411 (Dikonfirmasi)</a>
-        <a class="chip-code badge-peach" href="{{ route('reservations.status',['code'=>'CN-2026-0412']) }}">CN-2026-0412 (Menunggu)</a>
-        <a class="chip-code badge-blue" href="{{ route('reservations.status',['code'=>'CN-2026-0410']) }}">CN-2026-0410 (Selesai)</a>
-        <a class="chip-code badge-pink" href="{{ route('reservations.status',['code'=>'CN-2026-0409']) }}">CN-2026-0409 (Dibatalkan)</a>
-      </div>
-    </form>
+    @elseif ($reservationCount > 1 || $notFound)
+      <form method="GET" action="{{ route('reservations.status') }}" class="card-cn p-4 mx-auto mb-4" style="max-width:900px">
+        <label class="form-label" for="code">Kode Reservasi</label>
+        <div class="d-flex flex-column flex-md-row gap-3">
+          <input class="form-control flex-grow-1" id="code" name="code" value="{{ $code }}" placeholder="Masukkan kode reservasi Anda" required>
+          <button class="btn btn-brown px-5" type="submit">⌕ Cari Reservasi</button>
+        </div>
+        <div class="mt-3 small">
+          @if ($ownReservations->isNotEmpty())
+            <span class="text-muted-cn me-2">{{ $reservationCount > 1 ? 'Pilih reservasi Anda:' : 'Reservasi Anda:' }}</span>
+            @foreach ($ownReservations as $ownReservation)
+              <a class="chip-code {{ $ownReservation->status_badge_class }}" href="{{ route('reservations.status',['code'=>$ownReservation->code]) }}">{{ $ownReservation->code }} • {{ $ownReservation->formatted_date }} ({{ $ownReservation->status_label }})</a>
+            @endforeach
+          @else
+            <span class="text-muted-cn">Belum ada reservasi pada akun ini.</span>
+          @endif
+        </div>
+      </form>
+    @endif
 
     @if ($notFound)
-      <div class="alert alert-warning border-0 shadow-sm mx-auto" style="max-width:900px">Kode reservasi <strong>{{ $code }}</strong> tidak ditemukan. Periksa kembali kode yang Anda terima setelah mengirim reservasi.</div>
+      <div class="alert alert-warning border-0 shadow-sm mx-auto" style="max-width:900px">Kode reservasi <strong>{{ $code }}</strong> tidak ditemukan pada akun Anda. Pastikan kode tersebut berasal dari reservasi yang Anda buat dengan akun ini.</div>
     @endif
 
     @if ($reservation)

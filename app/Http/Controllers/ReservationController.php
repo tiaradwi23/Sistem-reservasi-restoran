@@ -56,11 +56,30 @@ class ReservationController extends Controller
     {
         $code = strtoupper(trim((string)$request->query('code','')));
         $reservation = null; $qrDataUri = null; $notFound = false;
+
+        // Privasi pelanggan: daftar dan pencarian status selalu dibatasi
+        // pada reservasi milik akun yang sedang login. Kode milik pelanggan
+        // lain (atau reservasi lama tanpa user_id) diperlakukan sama seperti
+        // kode yang tidak ditemukan, tanpa membocorkan keberadaannya.
+        $ownReservations = $request->user()->reservations()
+            ->with('payment')
+            ->orderByDesc('reservation_date')
+            ->orderByDesc('reservation_time')
+            ->orderByDesc('id')
+            ->get();
+
         if ($code !== '') {
-            $reservation = Reservation::with('payment')->where('code',$code)->first();
+            $reservation = $ownReservations->firstWhere('code', $code);
             $notFound = ! $reservation;
-            if ($reservation) $qrDataUri = $qr->dataUriForReservation($reservation);
+        } elseif ($ownReservations->count() === 1) {
+            // Jika pelanggan baru memiliki satu reservasi, detailnya langsung
+            // ditampilkan tanpa perlu memasukkan atau mencari kode. Pilihan
+            // pencarian hanya diperlukan bila reservasi pelanggan lebih dari satu.
+            $reservation = $ownReservations->first();
         }
-        return view('reservations.status', compact('code','reservation','qrDataUri','notFound'));
+
+        if ($reservation) $qrDataUri = $qr->dataUriForReservation($reservation);
+
+        return view('reservations.status', compact('code','reservation','qrDataUri','notFound','ownReservations'));
     }
 }

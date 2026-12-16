@@ -17,8 +17,11 @@ class CustomerMiddleware
         }
 
         if ($user->isAdmin()) {
-            return redirect()->route('admin.dashboard')
-                ->with('success', 'Anda masuk sebagai admin. Reservasi pelanggan dilakukan melalui akun pelanggan.');
+            $message = $request->is('status-reservasi')
+                ? 'Anda masuk sebagai admin. Gunakan Kelola Reservasi untuk melihat status reservasi pelanggan.'
+                : 'Anda masuk sebagai admin. Reservasi pelanggan dilakukan melalui akun pelanggan.';
+
+            return redirect()->route('admin.dashboard')->with('success', $message);
         }
 
         if (! $user->isCustomer()) {
