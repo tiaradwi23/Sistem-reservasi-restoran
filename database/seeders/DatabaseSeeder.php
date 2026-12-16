@@ -6,7 +6,6 @@ use App\Models\Payment;
 use App\Models\Reservation;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 class DatabaseSeeder extends Seeder
 {
@@ -15,7 +14,7 @@ class DatabaseSeeder extends Seeder
         // Aman untuk deploy ulang: data yang sudah ada tidak ditimpa.
         $admin = User::firstOrCreate(
             ['email'=>'admin@ciptanuansa.id'],
-            ['name'=>'Raka Pratama','password'=>Hash::make('password'),'role'=>User::ROLE_ADMIN,'is_admin'=>true]
+            ['name'=>'Raka Pratama','password'=>'password','role'=>User::ROLE_ADMIN,'is_admin'=>true]
         );
 
         $categories = collect([

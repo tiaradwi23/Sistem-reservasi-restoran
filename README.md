@@ -84,6 +84,8 @@ Dibangun dengan **Laravel 13**, **PHP 8.3**, **MySQL**, **Bootstrap 5** (lokal d
 
 > ⚠️ **Segera ganti password admin** setelah pertama kali login/demonstrasi. Akun ini hanya untuk keperluan pengembangan dan presentasi UAS.
 
+Password pengguna di-hash satu kali oleh cast `hashed` pada model `User`; controller registrasi, seeder, factory, dan fitur ganti password mengirim nilai mentah ke model. Seeder memakai `firstOrCreate`, sehingga menjalankan seeder ulang **tidak** menimpa akun admin/pelanggan yang sudah ada dan tidak memulihkan password akun lama yang sudah tidak cocok. Akun lama seperti itu perlu reset password terpisah oleh pemilik sistem melalui panel admin bila masih bisa masuk, atau melalui akses database/server yang sah.
+
 ## Data Contoh (Seeder)
 
 Seeder aman dijalankan berulang (`migrate:fresh --seed` maupun `db:seed` ulang tidak menggandakan data contoh):
@@ -146,4 +148,4 @@ Test Feature memakai SQLite in-memory (sudah diatur di `phpunit.xml`), jadi tida
 php artisan test
 ```
 
-Cakupan: halaman publik tanpa login, reservasi wajib login pelanggan, registrasi role `customer`, batas akses pelanggan/admin, beranda/menu tampil dengan data seed, reservasi berhasil terhubung ke akun pelanggan dan kode terbentuk, konflik area/tanggal/jam ditolak, validasi DP dan kapasitas, lookup status dan QR sebelum/sesudah konfirmasi, login admin, dashboard, verifikasi/tolak DP, transisi status, CRUD menu, dan tamu tidak bisa mengakses halaman admin.
+Cakupan: halaman publik tanpa login, gambar mini-card Sekilas Pengalaman pada login/register, reservasi wajib login pelanggan, registrasi role `customer` lalu logout dan login lagi dengan akun yang sama, login admin hasil seeder, ganti password lalu login ulang dengan password baru, batas akses pelanggan/admin, beranda/menu tampil dengan data seed, reservasi berhasil terhubung ke akun pelanggan dan kode terbentuk, konflik area/tanggal/jam ditolak, validasi DP dan kapasitas, lookup status dan QR sebelum/sesudah konfirmasi, login admin, dashboard, verifikasi/tolak DP, transisi status, CRUD menu, dan tamu tidak bisa mengakses halaman admin.

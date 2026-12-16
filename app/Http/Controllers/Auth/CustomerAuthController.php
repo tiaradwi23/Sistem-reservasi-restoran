@@ -7,7 +7,6 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -116,7 +115,9 @@ class CustomerAuthController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'phone' => $validated['phone'],
-            'password' => Hash::make($validated['password']),
+            // Cast `hashed` pada model User adalah satu-satunya mekanisme
+            // hashing password; kirim nilai mentah agar tidak ambigu.
+            'password' => $validated['password'],
             'role' => User::ROLE_CUSTOMER,
             'is_admin' => false,
         ])->save();

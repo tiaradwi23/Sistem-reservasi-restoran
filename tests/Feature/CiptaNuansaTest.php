@@ -33,7 +33,7 @@ class CiptaNuansaTest extends TestCase
             'name' => 'Sinta Dewi',
             'email' => 'sinta@example.com',
             'phone' => '0812-3456-7890',
-            'password' => Hash::make('password-pelanggan'),
+            'password' => 'password-pelanggan',
             'role' => User::ROLE_CUSTOMER,
             'is_admin' => false,
         ], $override));
@@ -209,6 +209,21 @@ class CiptaNuansaTest extends TestCase
         ])->assertRedirect(route('admin.password.edit'))->assertSessionHas('success');
         $this->assertTrue(Hash::check('password-baru-aman', $this->admin()->password));
         $this->assertFalse(Hash::check('password', $this->admin()->password));
+
+        // Regression: password hasil ganti password harus bisa dipakai
+        // login ulang, sedangkan password lama harus ditolak.
+        $this->post('/logout')->assertRedirect(route('home'));
+        $this->assertGuest();
+        $this->post('/login', [
+            'email' => 'admin@ciptanuansa.id',
+            'password' => 'password',
+        ])->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->post('/login', [
+            'email' => 'admin@ciptanuansa.id',
+            'password' => 'password-baru-aman',
+        ])->assertRedirect(route('admin.dashboard'));
+        $this->assertAuthenticatedAs($this->admin());
     }
 
     public function test_pengunjung_bisa_lihat_publik_tetapi_reservasi_wajib_login(): void
@@ -218,17 +233,29 @@ class CiptaNuansaTest extends TestCase
         $this->get('/status-reservasi')->assertOk();
         $this->get('/reservasi')->assertRedirect(route('login'));
         $this->post('/reservasi', [])->assertRedirect(route('login'));
+        foreach (['/login', '/register'] as $path) {
+            $response = $this->get($path)->assertOk()
+                ->assertSee('Sekilas Pengalaman Cipta Nuansa')
+                ->assertDontSee('name="role"', false);
+            foreach ([
+                'images/menus/gurame-bakar-madu.jpg',
+                'images/menus/es-cendol.jpg',
+                'images/suasana-1.jpg',
+                'images/galeri-lesehan.jpg',
+                'images/menus/paket-nasi-liwet-keluarga.jpg',
+            ] as $image) {
+                $response->assertSee($image, false);
+            }
+        }
         $this->get('/login')->assertOk()
             ->assertSee('Login')
             ->assertSee('Admin akan diarahkan ke dashboard')
             ->assertSee('Belum memiliki akun pelanggan?')
-            ->assertSee('Registrasi di sini')
-            ->assertDontSee('name="role"', false);
+            ->assertSee('Registrasi di sini');
         $this->get('/register')->assertOk()
             ->assertSee('Registrasi Pelanggan')
             ->assertSee('Nomor Telepon')
-            ->assertSee('Konfirmasi Password')
-            ->assertDontSee('name="role"', false);
+            ->assertSee('Konfirmasi Password');
     }
 
     public function test_registrasi_pelanggan_otomatis_role_customer_dan_lanjut_reservasi(): void
@@ -256,6 +283,16 @@ class CiptaNuansaTest extends TestCase
 
         $this->post('/logout')->assertRedirect(route('home'));
         $this->assertGuest();
+
+        // Regression: akun yang baru registrasi harus bisa login lagi
+        // dengan email dan password yang sama setelah logout.
+        $this->post('/login', [
+            'email' => 'baru@example.com',
+            'password' => 'password-baru',
+        ])->assertRedirect(route('reservations.create'));
+        $this->assertAuthenticatedAs($customer);
+        $this->get('/reservasi')->assertOk()
+            ->assertSee('value="baru@example.com"', false);
     }
 
     public function test_login_gabungan_mengarahkan_berdasarkan_role_dan_batas_akses(): void

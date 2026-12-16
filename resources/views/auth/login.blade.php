@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Login — Restoran Cipta Nuansa</title>
   <link rel="stylesheet" href="{{ asset('vendor/bootstrap/css/bootstrap.min.css') }}">
-  <link rel="stylesheet" href="{{ asset('css/app.css?v=20261213-3') }}">
+  <link rel="stylesheet" href="{{ asset('css/app.css?v=20261216-3') }}">
 </head>
 <body>
 <main class="login-wrap">
@@ -23,12 +23,7 @@
               <span class="badge-soft mt-2" style="background:#fff;color:var(--brown)">★ Lesehan &amp; Pendopo Kayu</span>
             </div>
           </div>
-          <div class="d-flex justify-content-between mt-4 mb-3 small"><span>Sekilas Pengalaman Cipta Nuansa</span><span class="text-muted-cn">Kuliner &amp; Pelayanan</span></div>
-          <div class="mini-cards">
-            @foreach (['Hidangan Khas Nusantara','Minuman Segar Alami','Dapur & Chef Handal','Pelayanan Ramah','Kebersamaan Keluarga'] as $label)
-              <div class="mini-card">{{ $label }}</div>
-            @endforeach
-          </div>
+          @include('partials.login-experience-cards')
         </section>
       </div>
       <div class="col-lg-5 d-flex align-items-center">
